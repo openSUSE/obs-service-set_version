@@ -68,6 +68,48 @@ class SetVersionSpecfile(SetVersionBaseTest):
         self._run_set_version(params=['--version', new_version])
         self._check_file_assert_contains(spec_path, new_version)
 
+    @data(
+        ([], "2.0.0"),
+        (["--first-version-only", "disable"], "2.0.0"),
+        (["--first-version-only", "enable"], "9.8.7"),
+    )
+    @unpack
+    def test_multiple_version_tags(self, params, subpackage_version):
+        spec_paths = []
+        for name in ("test.spec", "other.spec"):
+            spec_path = self._write_specfile(
+                name, {"Name": "test", "Version": "1.2.3"})
+            with open(spec_path, "a") as f:
+                f.write("%package tools\nVersion: 9.8.7\n")
+            spec_paths.append(spec_path)
+
+        self._run_set_version(["--version", "2.0.0"] + params)
+
+        for spec_path in spec_paths:
+            with open(spec_path) as f:
+                versions = [line.strip() for line in f
+                            if line.startswith("Version:")]
+            self.assertEqual(versions,
+                             ["Version: 2.0.0",
+                              "Version: " + subpackage_version])
+
+    def test_first_version_only_with_python_conversion(self):
+        spec_path = self._write_specfile(
+            "test.spec", {"Name": "test", "Version": "1.2.3"})
+        with open(spec_path, "a") as f:
+            f.write("%package tools\nVersion: 9.8.7\n")
+        self._write_tarfile("test.tar", [],
+                            ["test/test.egg-info/PKG-INFO"])
+
+        self._run_set_version(["--version", "2.0.0b1",
+                               "--first-version-only", "enable"])
+
+        with open(spec_path) as f:
+            versions = [line.strip() for line in f
+                        if line.startswith("Version:")]
+        self.assertEqual(versions,
+                         ["Version: 2.0.0~xbeta1", "Version: 9.8.7"])
+
     @file_data("data_test_from_commandline_with_single_file.json")
     def test_from_commandline_with_single_file(self, data):
         spec_tags, new_version, spec_file, other_spec_files = data
