@@ -6,6 +6,12 @@ Can be used after download_url or tar_scm service.
   <parameter name="version">
     <description>Set version to this value, otherwise autodetection is running.</description>
   </parameter>
+  <parameter name="first-version-only">
+    <description>Update only the first Version tag in each RPM spec file.
+Defaults to disable; other Version tags remain unchanged when enabled.</description>
+    <allowedvalue>enable</allowedvalue>
+    <allowedvalue>disable</allowedvalue>
+  </parameter>
   <parameter name="basename">
     <description>Limit version detection to files which start with given name.</description>
   </parameter>
