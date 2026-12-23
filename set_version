@@ -303,7 +303,7 @@ def _replace_spec_setup(filename, version_define):
             f.write(contents_new)
 
 
-def _replace_tag(filename, tag, string):
+def _replace_tag(filename, tag, string, count=0):
     # first, modify a copy of filename and then move it
     with codecs.open(filename, 'r+', 'utf8') as f:
         contents = f.read()
@@ -312,14 +312,14 @@ def _replace_tag(filename, tag, string):
             contents_new, subs = re.subn(
                 r"^{tag}=.*".format(tag=tag),
                 r"{tag}={string}".format(tag=tag, string=string), contents,
-                flags=re.MULTILINE)
+                count=count, flags=re.MULTILINE)
         else:
             # keep inline macros for rpm
             contents_new, subs = re.subn(
                 r'^{tag}:([ \t\f\v]*)[^%\n\r]*'.format(tag=tag),
                 r'{tag}:\g<1>{string}'.format(
                     tag=tag, string=string),
-                contents, flags=re.MULTILINE)
+                contents, count=count, flags=re.MULTILINE)
         if subs > 0:
             f.truncate()
             f.write(contents_new)
@@ -420,6 +420,9 @@ if __name__ == '__main__':
     parser.add_argument('--fromfile',
                         help='detect version based on the '
                              'file contents and regex')
+    parser.add_argument('--first-version-only', choices=('enable', 'disable'),
+                        default='disable',
+                        help='update only the first Version tag per RPM spec')
     args = vars(parser.parse_args())
 
     version = args['version']
@@ -456,6 +459,7 @@ if __name__ == '__main__':
         version_converted = _version_python_pip2rpm(version)
 
     # handle rpm specs
+    version_count = 1 if args['first_version_only'] == 'enable' else 0
     for f in filter(lambda x: x.endswith(".spec"), files):
         filename = outdir + "/" + f
         shutil.copyfile(f, filename)
@@ -463,10 +467,11 @@ if __name__ == '__main__':
                         add_if_missing=False)
         if version_converted and version_converted != version:
             _replace_define(filename, "version_unconverted", version)
-            _replace_tag(filename, 'Version', version_converted)
+            _replace_tag(filename, 'Version', version_converted,
+                         count=version_count)
             _replace_spec_setup(filename, "version_unconverted")
         else:
-            _replace_tag(filename, 'Version', version)
+            _replace_tag(filename, 'Version', version, count=version_count)
         _replace_tag(filename, 'Release', "0")
 
     # handle debian packages
