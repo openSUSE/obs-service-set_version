@@ -6,6 +6,19 @@ This is the git repository for [openSUSE:Tools/obs-service-set_version](https://
 
 The service can be used in combination with other services like [download_files](https://github.com/openSUSE/obs-service-download_files), [tar_scm](https://github.com/openSUSE/obs-service-tar_scm), [recompress](https://github.com/openSUSE/obs-service-recompress) or [extract_file](https://github.com/openSUSE/obs-service-extract_file) e.g. within the [GIT integration](https://en.opensuse.org/openSUSE:Build_Service_Concept_SourceService#Example_2:_GIT_integration) workflow.
 
+## Independently versioned RPM subpackages
+
+By default, the service updates all `Version` tags. To update only the first
+matching `Version` tag in each RPM spec file and preserve later tags (for
+example, in independently versioned subpackages), add this parameter to the
+`set_version` service in `_service`:
+
+    <param name="first-version-only">enable</param>
+
+When running the service directly, use `--first-version-only enable`. The
+default is `disable`. This option does not change how `Release` tags or
+non-RPM build descriptions are updated.
+
 ## Dependencies
 Install the following deps:
 
